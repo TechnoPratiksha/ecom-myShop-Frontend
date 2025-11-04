@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { useCart } from "../context/CartContext";
 import Loader from "../components/Loader";
+import Swal from "sweetalert2"; // ✅ Import SweetAlert2
 
 const Home = () => {
   const [products, setProducts] = useState([]);
@@ -12,7 +13,7 @@ const Home = () => {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const res = await axios.get("http://localhost:8080/api/products");
+        const res = await axios.get("http://localhost:8081/api/products");
         if (Array.isArray(res.data)) {
           setProducts(res.data);
         } else {
@@ -63,7 +64,22 @@ const Home = () => {
             </p>
 
             <button
-              onClick={() => addToCart(product)} // ✅ uses context now
+              onClick={() => {
+                addToCart(product);
+
+                // ✅ Popup alert
+                Swal.fire({
+                  title: "Added to Cart!",
+                  text: `"${product.title}" has been added successfully`,
+                  imageUrl: product.image,
+                  imageWidth: 120,
+                  imageHeight: 120,
+                  imageAlt: product.title,
+                  icon: "success",
+                  confirmButtonText: "OK",
+                  confirmButtonColor: "#4F46E5",
+                });
+              }}
               className="mt-4 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 rounded-xl transition-colors"
             >
               Add to Cart

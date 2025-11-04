@@ -1,7 +1,6 @@
-// src/api/cartApi.js
 import api from "./api";
 
-// ✅ Get the user's cart
+// ✅ Get Cart
 export const getCart = async (userId) => {
   try {
     const res = await api.get(`/cart/${userId}`);
@@ -12,19 +11,19 @@ export const getCart = async (userId) => {
   }
 };
 
-// ✅ Add a product to the user's cart
+// ✅ Add Item
 export const addToCartAPI = async (userId, item) => {
   try {
     const body = {
-      productId: item.id,          // backend expects this
+      productId: item.productId || item.id,
       title: item.title,
       description: item.description,
-      price: item.price,
+      price: Number(item.price) || 0,
       image: item.image,
       category: item.category,
       rating: item.rating?.rate || item.rating || 0,
       quantity: 1,
-      stock: item.stock || 10,     // fallback if stock missing
+      stock: item.stock || 10,
     };
 
     const res = await api.post(`/cart/${userId}`, body);
@@ -35,20 +34,24 @@ export const addToCartAPI = async (userId, item) => {
   }
 };
 
-// ✅ Remove a specific item from cart
+// ✅ Remove single item
 export const removeFromCart = async (userId, productId) => {
   try {
-    await api.delete(`/cart/${userId}/${productId}`);
+    const res = await api.delete(`/cart/${userId}/${productId}`);
+    return res.data; // ✅ server returns updated cart
   } catch (error) {
     console.error("❌ Error removing item:", error);
+    return { items: [] };
   }
 };
 
-// ✅ Clear the user's cart
+// ✅ Clear cart
 export const clearCart = async (userId) => {
   try {
-    await api.delete(`/cart/${userId}`);
+    const res = await api.delete(`/cart/${userId}`);
+    return res.data; // ✅ server returns empty cart
   } catch (error) {
     console.error("❌ Error clearing cart:", error);
+    return { items: [] };
   }
 };

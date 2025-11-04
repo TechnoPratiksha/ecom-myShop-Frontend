@@ -14,7 +14,6 @@ const Cart = () => {
     const fetchCart = async () => {
       try {
         const data = await getCart(userId);
-        console.log("🛒 Cart data from backend:", data);
         setCart(data);
       } catch (err) {
         console.error("❌ Error fetching cart:", err);
@@ -26,35 +25,31 @@ const Cart = () => {
     fetchCart();
   }, []);
 
+  // ✅ Remove specific item
   const handleRemove = async (productId) => {
     try {
-      await removeFromCart(userId, productId);
-      setCart((prev) => ({
-        ...prev,
-        items: prev.items.filter(
-          (item) => item.product?.id !== productId && item.id !== productId
-        ),
-      }));
+      const updatedCart = await removeFromCart(userId, productId);
+      setCart(updatedCart);
     } catch (err) {
       console.error("❌ Error removing item:", err);
     }
   };
 
+  // ✅ Clear all items
   const handleClear = async () => {
     try {
-      await clearCart(userId);
-      setCart({ items: [] });
+      const cleared = await clearCart(userId);
+      setCart(cleared);
     } catch (err) {
       console.error("❌ Error clearing cart:", err);
     }
   };
 
-  // ✅ New checkout handler
   const handleCheckout = () => {
     setProcessing(true);
     setTimeout(() => {
       navigate("/order-success");
-    }, 2000); // simulate payment process delay
+    }, 2000);
   };
 
   if (loading) return <Loader />;
@@ -62,9 +57,8 @@ const Cart = () => {
   const validCart = cart?.items || [];
 
   const total = validCart.reduce((acc, item) => {
-    const price = item.price || item.product?.price || 0;
-    const quantity = item.quantity || 1;
-    return acc + price * quantity;
+    const product = item.product || item;
+    return acc + (product.price * (item.quantity || 1));
   }, 0);
 
   return (
@@ -76,13 +70,13 @@ const Cart = () => {
 
         {validCart.length > 0 ? (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Cart Items */}
+
             <div className="lg:col-span-2 space-y-6">
               {validCart.map((item) => {
                 const product = item.product || item;
                 return (
                   <div
-                    key={product.id}
+                    key={product.productId || product.id}
                     className="flex items-center justify-between bg-white p-4 rounded-2xl shadow-sm border border-gray-100"
                   >
                     <div className="flex items-center space-x-4">
@@ -92,16 +86,14 @@ const Cart = () => {
                         className="w-20 h-20 object-contain rounded-lg"
                       />
                       <div>
-                        <h3 className="font-semibold text-gray-800">
-                          {product.title}
-                        </h3>
+                        <h3 className="font-semibold text-gray-800">{product.title}</h3>
                         <p className="text-gray-500 text-sm">
                           ₹{product.price} × {item.quantity || 1}
                         </p>
                       </div>
                     </div>
                     <button
-                      onClick={() => handleRemove(product.id)}
+                      onClick={() => handleRemove(product.productId || product.id)}
                       className="text-red-500 hover:text-red-600 font-medium"
                     >
                       Remove
@@ -111,11 +103,8 @@ const Cart = () => {
               })}
             </div>
 
-            {/* Cart Summary */}
             <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 sticky top-8 h-fit">
-              <h3 className="text-xl font-semibold text-gray-800 mb-4">
-                Order Summary
-              </h3>
+              <h3 className="text-xl font-semibold text-gray-800 mb-4">Order Summary</h3>
               <div className="flex justify-between text-gray-600 mb-2">
                 <span>Subtotal</span>
                 <span>₹{total.toFixed(2)}</span>
@@ -132,17 +121,15 @@ const Cart = () => {
               <button
                 onClick={handleCheckout}
                 disabled={processing}
-                className={`w-full py-3 text-white font-medium rounded-xl transition-colors duration-200 ${
-                  processing
-                    ? "bg-indigo-400 cursor-not-allowed"
-                    : "bg-indigo-600 hover:bg-indigo-700"
+                className={`w-full py-3 text-white font-medium rounded-xl ${
+                  processing ? "bg-indigo-400 cursor-not-allowed" : "bg-indigo-600 hover:bg-indigo-700"
                 }`}
               >
                 {processing ? "Processing..." : "Proceed to Checkout"}
               </button>
               <button
                 onClick={handleClear}
-                className="w-full mt-3 py-3 bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium rounded-xl transition-colors duration-200"
+                className="w-full mt-3 py-3 bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium rounded-xl"
               >
                 Clear Cart
               </button>
@@ -150,9 +137,7 @@ const Cart = () => {
           </div>
         ) : (
           <div className="text-center py-20 bg-white rounded-2xl shadow-sm">
-            <h3 className="text-xl font-semibold text-gray-700 mb-3">
-              Your cart is empty 🛍️
-            </h3>
+            <h3 className="text-xl font-semibold text-gray-700 mb-3">Your cart is empty 🛍️</h3>
             <p className="text-gray-500">Start adding some amazing products!</p>
           </div>
         )}
